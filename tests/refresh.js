@@ -7,8 +7,8 @@ const ok=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(c||!x?'':' -> '+x));if(!c)
 execFileSync('node',[path.join(root,'site/build.js'),dist]);
 const C=JSON.parse(fs.readFileSync(path.join(root,'site-config.json'),'utf8'));
 const walk=(d,o=[])=>{for(const f of fs.readdirSync(d)){if(['node_modules','.git'].includes(f))continue;const p=path.join(d,f);fs.statSync(p).isDirectory()?walk(p,o):o.push(p);}return o;};
-// The Web division lives under /web/: old checks run on web/index.html, web/privacy.html and the site-wide 404.
-const pages=['web/index.html','web/privacy.html','404.html'].map(f=>[f,fs.readFileSync(path.join(dist,f),'utf8')]);
+// The Web division lives under /web/: old checks run on web/index.html, privacy/index.html and the site-wide 404.
+const pages=['web/index.html','privacy/index.html','404.html'].map(f=>[f,fs.readFileSync(path.join(dist,f),'utf8')]);
 const text=s=>s.replace(/<script[\s\S]*?<\/script>/g,' ').replace(/<[^>]+>/g,' ');
 // price in HTML not from config: every £ figure must sit inside a data-price span, and the template has none
 const tpl=fs.readFileSync(path.join(root,'site/build.js'),'utf8');
@@ -24,7 +24,8 @@ for(const [f,s] of pages){const t=text(s);ok(f+': no "testimonial"',!/testimonia
  ok(f+': no "refresh of" near Dave Young',!/refresh of[\s\S]{0,200}Dave Young|Dave Young[\s\S]{0,200}refresh of/i.test(t));
  ok(f+(f==='404.html'?': error page keeps noindex':': public mode, no robots meta (indexable)'),C.public===true&&(f==='404.html'?/<meta name="robots" content="noindex, nofollow">/.test(s):!/name="robots"/.test(s)));}
 ok('robots.txt: old repo-root site still Disallow: /, dist allows crawling with Sitemap line',/User-agent: \*\s*\nDisallow: \/\s*$/m.test(fs.readFileSync(path.join(root,'robots.txt'),'utf8'))&&fs.readFileSync(path.join(dist,'robots.txt'),'utf8')==='User-agent: *\nAllow: /\n\nSitemap: https://apexagentics.co.uk/sitemap.xml\n');
-ok('privacy page exists at web/privacy.html and links from footer',fs.existsSync(path.join(dist,'web/privacy.html'))&&/<footer[\s\S]*href="\/web\/privacy"/.test(idx)&&!/privacy\.html/.test(idx));
+ok('privacy page exists at privacy/index.html and links from footer',fs.existsSync(path.join(dist,'privacy/index.html'))&&/<footer[\s\S]*href="\/privacy\/"/.test(idx)&&!/privacy\.html/.test(idx));
+ok('old /web/privacy.html redirects to /privacy/',fs.existsSync(path.join(dist,'web/privacy.html'))&&/url=\/privacy\//.test(fs.readFileSync(path.join(dist,'web/privacy.html'),'utf8')));
 if(!C.flags.daveYoungApproved){const hits=walk(dist).filter(f=>/dave/i.test(path.basename(f))||/Dave Young/i.test(fs.readFileSync(f,'latin1')));ok('flag false: no Dave Young name or screenshots in dist',hits.length===0,hits.join());}
 {const btns=[...idx.matchAll(/<button\b[^>]*>/g)].map(m=>m[0]);
 ok('no form at all (no <form>, no submit, no input, textarea or select, and no buttons: the page uses links only; the exceptions are the picture viewer\'s Close button, rebrand v5, and the three editor demo play/pause buttons, web-fixes-2)',!/<form|type="submit"|<(input|textarea|select)\b|\saction=/i.test(idx)&&btns.join()===btns.filter(b=>/^<button type="button" class="(vclose|wimg mdemo (rdemo|sdemo adm|sdemo pcm))"/.test(b)).join()&&btns.filter(b=>/mdemo/.test(b)).length===3&&btns.length===4,btns.join());}
@@ -44,10 +45,15 @@ for(const [f,s] of pages){const t=text(s).replace(/&#39;|&quot;/g,"'");const str
 {const s=fs.readFileSync(path.join(dist,'web/index.html'),'utf8');const cards=s.split('<article class="wcard"').slice(1);
 ok('every concept image is labelled Concept (per Work card and the phone mock-up)',cards.length===3&&cards.every(c=>/class="ctag below">Concept</.test(c.split('</article>')[0]))&&/class="phone[^"]*"[\s\S]*?ctag below">Concept</.test(s));
 ok('rebrand: one concept section only (#work); the "Concept designs" strip, its inner-page images and config are gone, and #work sits above the "See our concept work above" line',!/class="cstrip|Concept designs|More pages from the made-up businesses|\/img\/inner-/.test(s)&&(s.match(/<section id="work"/g)||[]).length===1&&!('inner' in C.concepts)&&!fs.readdirSync(path.join(dist,'img')).some(f=>/^inner-/.test(f))&&s.indexOf('<section id="work"')<s.indexOf('See our concept work above')&&s.indexOf('<section id="work"')>0);}
-{const s=fs.readFileSync(path.join(dist,'web/privacy.html'),'utf8');const want=[['What we collect','Your name, email address and what you write when you contact us.'],['Why','We use your details only to reply to your enquiry. We don\u2019t share your details or use them for marketing.'],['How long we keep it','We keep your messages only as long as we need to deal with your enquiry, then delete them.'],['Your rights','You can ask to see or delete your details by emailing us.']];
-ok('privacy page has the 4 approved sections word for word',want.every(([h,p])=>s.includes(`<h2>${h}</h2><p>${p}</p>`)));
-ok('privacy page: no placeholders or responsible-person/retention leftovers',!/\[[A-Z]|TBC|RESPONSIBLE|RETENTION|Who is responsible/i.test(s));
-ok('privacy page: contact line only when email set',C.trader.email.value?s.includes('mailto:'+C.trader.email.value):!/<h2>Contact<\/h2>/.test(s));}
+{const s=fs.readFileSync(path.join(dist,'privacy/index.html'),'utf8');
+ok('privacy page covers visitors, enquiry emails and B2B outreach',/Website visitors/.test(s)&&/Direct enquiry emails/.test(s)&&/Business outreach/.test(s));
+ok('privacy page: UK GDPR legitimate interest and PECR for B2B outreach',/legitimate interests under UK GDPR/.test(s)&&/PECR/.test(s)&&/corporate subscribers/.test(s));
+ok('privacy page: opt out by STOP or the privacy email',/Reply STOP/.test(s)&&s.includes('mailto:'+C.privacy.email));
+ok('privacy page: UK rights and ICO complaint',/UK GDPR you can ask to see/.test(s)&&/ico\.org\.uk\/make-a-complaint/.test(s)&&/Information Commissioner/.test(s));
+ok('privacy page: sole trader, no company number, VAT number or Ltd name',/sole trader/.test(s)&&!/company number|VAT number|Apex Agentics Ltd|Apex Agentics Limited/i.test(s));
+ok('privacy page: no invented analytics cookies',/does not set cookies/.test(s)&&/no analytics or advertising tools/.test(s)&&!/Google Analytics|gtag|cookie banner/i.test(s));
+ok('privacy page: no placeholders or responsible-person leftovers',!/\[[A-Z]|TBC|RESPONSIBLE PERSON|Who is responsible/i.test(s));
+ok('privacy page: contact line uses the privacy email',C.privacy.email?s.includes('<h2>Contact</h2><p><a href="mailto:'+C.privacy.email+'">'+C.privacy.email+'</a></p>'):!/<h2>Contact<\/h2>/.test(s));}
 // Contact email: every contact button/link is a mailto to the config email; privacy shows the Contact line; name/legal lines stay hidden.
 {const em=C.trader.email.value,mt='mailto:'+em;
  ok('config email is set',typeof em==='string'&&/^[^@\s]+@[^@\s]+\.[a-z]+$/i.test(em));
@@ -55,25 +61,27 @@ ok('privacy page: contact line only when email set',C.trader.email.value?s.inclu
  for(const [f,s] of pages){const git=[...s.matchAll(/<a [^>]*href="([^"]*)"[^>]*>Get in touch</g)].map(m=>m[1]);
   ok(f+': header Get in touch is a mailto to the config email',git.length>=1&&git.every(h=>h===mt),git.join());
   ok(f+': footer Contact line links to the config email',new RegExp('<footer[\\s\\S]*<p>Contact: <a href="'+mt+'">'+em+'</a></p>').test(s));
-  const others=[...s.matchAll(/href="mailto:([^"]*)"/g)].map(m=>m[1].split('?')[0]).filter(x=>x!==em);ok(f+': no mailto to any other address',others.length===0,others.join());
+  const others=[...s.matchAll(/href="mailto:([^"]*)"/g)].map(m=>m[1].split('?')[0]).filter(x=>x!==em);ok(f+': no mailto to any other address',others.every(x=>f==='privacy/index.html'&&x===C.privacy.email),others.join());
   ok(f+': no contact placeholder link left',!/href="\/(web\/)?#contact-note"/.test(s));
   ok(f+': no owner name or personal account',!new RegExp('ka'+'ne|jin'+'dal|ka'+'nejin'+'dal'+'business','i').test(s));}
  const idx=pages[0][1];
  ok('index: closing Get in touch button is a mailto',new RegExp('<a class="btn big" href="'+mt+'">Get in touch</a>').test(idx));
  ok('index: closing email line is a mailto link that slides in with the CTA row (sr), so the button never overlaps it mid-animation',idx.includes('<p class="cmail sr"><a href="'+mt+'">'+em+'</a></p>'));
  const pv=pages[1][1];
- ok('privacy: Contact line with the email',pv.includes('<h2>Contact</h2><p><a href="'+mt+'">'+em+'</a></p>'));
- ok('privacy: no name/responsible-person line',!/Responsible|Data controller|Who is responsible|\[OWNER NAME\]|\[TRADER NAME\]|\[RESPONSIBLE PERSON\]/i.test(pv)&&!pv.includes(C.trader.ownerName.value));
+ ok('privacy: Contact line with the privacy email',pv.includes('<h2>Contact</h2><p><a href="mailto:'+C.privacy.email+'">'+C.privacy.email+'</a></p>'));
+ ok('privacy: no name/responsible-person line',!/Who is responsible|\[OWNER NAME\]|\[TRADER NAME\]|\[RESPONSIBLE PERSON\]/i.test(pv)&&!pv.includes(C.trader.ownerName.value));
  ok('privacy: no legal/trading-name line',!/trading name|trading as|t\/a /i.test(text(pv))&&!pv.includes(C.footer.tradingLine));
  ok('privacy: public mode, no noindex',!/name="robots"/.test(pv));}
 // Contact email is hello@apexagentics.co.uk: the old webmail address (domain built below so this file stays clean) is in no built file; every mailto on /, /web/, /web/privacy and 404 uses it.
 {const HELLO='hello@apexagentics.co.uk',OLD=new RegExp('g'+'mail','i'),files=walk(dist).filter(f=>/\.(html|css|js|json|txt|xml|svg|webmanifest)$|_redirects$/.test(f));
  ok('config email is '+HELLO,C.trader.email.value===HELLO,C.trader.email.value);
- const hits=files.filter(f=>OLD.test(fs.readFileSync(f,'utf8'))).map(f=>path.relative(dist,f));ok('no old webmail address in any built file ('+files.length+' checked)',hits.length===0,hits.join());
- for(const f of ['index.html','web/index.html','web/privacy.html','404.html']){const s=fs.readFileSync(path.join(dist,f),'utf8'),m=[...s.matchAll(/href="mailto:([^"]*)"/g)].map(x=>x[1].split('?subject=')[0]);/* the price-card enquiry links add ?subject= */
-  ok(f+': has mailto links and all use '+HELLO,m.length>0&&m.every(x=>x===HELLO),m.join());}}
+ const hits=files.filter(f=>OLD.test(fs.readFileSync(f,'utf8'))).map(f=>path.relative(dist,f));ok('gmail appears only on the privacy page, as the privacy contact ('+files.length+' checked)',hits.length===1&&hits[0]==='privacy/index.html'&&fs.readFileSync(path.join(dist,'privacy/index.html'),'utf8').includes(C.privacy.email),hits.join());
+ for(const f of ['index.html','web/index.html','404.html']){const s=fs.readFileSync(path.join(dist,f),'utf8'),m=[...s.matchAll(/href="mailto:([^"]*)"/g)].map(x=>x[1].split('?subject=')[0]);/* the price-card enquiry links add ?subject= */
+  ok(f+': has mailto links and all use '+HELLO,m.length>0&&m.every(x=>x===HELLO),m.join());}
+ {const s=fs.readFileSync(path.join(dist,'privacy/index.html'),'utf8'),m=[...s.matchAll(/href="mailto:([^"]*)"/g)].map(x=>x[1].split('?subject=')[0]);
+  ok('privacy/index.html: mailto links use hello@ or the privacy email',m.length>0&&m.every(x=>x===HELLO||x===C.privacy.email),m.join());}}
 // Pricing (pricing-jim): every £ figure comes from config, no +VAT, no Care tiers or old prices, one Start here badge, stories block empty of quotes/names/stars/logos.
-{const all=['index.html','web/index.html','web/privacy.html','404.html'].map(f=>[f,fs.readFileSync(path.join(dist,f),'utf8')]);
+{const all=['index.html','web/index.html','privacy/index.html','404.html'].map(f=>[f,fs.readFileSync(path.join(dist,f),'utf8')]);
  const allowed=new Set([...Object.values(C.prices).filter(v=>v&&v.value).map(v=>v.value),...C.formAddons.map(a=>a.value)]);
  for(const [f,s] of all){const t=text(s)+' '+[...s.matchAll(/content="([^"]*)"/g)].map(m=>m[1]).join(' ');const figs=t.match(/£\s?\d[\d,.]*/g)||[];const bad=figs.filter(x=>!allowed.has(x.replace(/\s/g,'').replace(/[.,]$/,'')));
   ok(f+': every £ figure is a config price ('+figs.length+' found)',bad.length===0,bad.join());
@@ -81,7 +89,10 @@ ok('privacy page: contact line only when email set',C.trader.email.value?s.inclu
   ok(f+': no Care tiers or old price labels',!/\bCare\b|Care Plus|£19\b/.test(text(s))&&!/Website build|Deluxe|prices are estimates|Are your prices estimates/i.test(text(s)));
   ok(f+': no free-hosting claims beyond the FAQ line (rebrand v3: "the hosting is free on your own account")',!/free hosting|free forever|hosting is free|saves? hosting fees/i.test(text(s).split('No. You pay for your own domain name each year, and the hosting is free on your own account.').join('')));}
  ok('config: Care tiers and old prices removed',!('careTiers' in C)&&!('build' in C.prices)&&!('deluxe' in C.prices));
- const P=C.prices;ok('config: prices as briefed (rebrand: £50 check, £20 a month, no credit window or minutes)',P.check.value==='£50'&&P.check.tag==='introductory'&&!('creditDays' in P)&&P.newSite.value==='£595'&&P.refresh.value==='£495'&&P.monthly.value==='£20'&&!P.monthly.prefix&&!('changesMinutes' in P)&&P.domain.value==='£10'&&P.domain.unit==='a year');
+ const P=C.prices;ok('config: prices as briefed (rebrand: £50 check, £20 a month, no credit window or minutes)',P.check.value==='£50'&&P.check.tag==='introductory'&&!('creditDays' in P)&&P.newSite.value==='£595'&&P.refresh.value==='£495'&&P.monthly.value==='£20'&&!P.monthly.prefix&&!('changesMinutes' in P)&&P.domain.value==='£10'&&P.domain.unit==='a year'&&P.offer.value==='£200'&&P.offer.unit==='one-off');
+ {const home=fs.readFileSync(path.join(dist,'index.html'),'utf8'),web=fs.readFileSync(path.join(dist,'web/index.html'),'utf8');
+  ok('£200 website refresh special offer is on / and /web/, with the figure from config',C.specialOffer.kicker==='Special offer'&&/<a class="offer home-offer" href="\/web\/#prices">[\s\S]*Special offer[\s\S]*<b>£200<\/b> one-off/.test(home)&&/<aside class="offer[\s\S]*Special offer[\s\S]*<b>£200<\/b> one-off/.test(web)&&/Ask about this offer/.test(web));
+  ok('usual website refresh price stays from £495 beside the £200 offer',/Website refresh[\s\S]*from <b>£495<\/b> one-off/.test(web));}
  ok('rebrand: form prices in config: £50 per form and Three forms for £120 (no £49 or £99)',JSON.stringify(C.formAddons.map(a=>[a.id,a.label,a.prefix||'',a.value,a.unit||'']))==='[["form","Form","","£50","per form"],["bundle","Three forms","for","£120",""]]');
  {const w0=all[1][1],fa=id=>C.formAddons.find(a=>a.id===id),O=C.otherServices,priceH=a=>'<span class="price" data-price>'+(a.prefix?a.prefix+' ':'')+'<b>'+a.value+'</b>'+(a.unit?' '+a.unit:'')+'</span>';
   const fs0=(w0.match(/<section id="forms"[\s\S]*?<\/section>/)||[''])[0],figs=fs0.match(/<figure class="fcard">[\s\S]*?<\/figure>/g)||[];
@@ -192,7 +203,7 @@ ok('rebrand: no old prices or time limits anywhere in dist (£39, £49, £99, "3
  ok('rebrand v5 viewer: viewer.js is in dist and loaded on /web only (deferred, before main.js)',vj.length>0&&/<script src="\/js\/viewer\.js" defer><\/script><script type="module" src="\/js\/main\.js">/.test(idx)&&!read('index.html').includes('viewer.js'));
  ok('rebrand v5 viewer: viewer.js uses showModal, focuses Close, closes on Esc (cancel), a click outside the picture and Back (pushState/popstate), returns focus to the picture, and ignores modifier clicks',/showModal\(\)/.test(vj)&&/btn\.focus\(\)/.test(vj)&&/'cancel'/.test(vj)&&/ev\.target===d/.test(vj)&&/pushState\(\{apexViewer:1\}/.test(vj)&&/'popstate'/.test(vj)&&/opener\.focus\(/.test(vj)&&/metaKey/.test(vj)&&/'-750\.webp 750w, '\+v\+'-1125\.webp 1125w'/.test(vj));
  const css=fs.readFileSync(path.join(dist,'site.css'),'utf8');
- ok('rebrand v5 viewer: pinch-zoom allowed: no page blocks zoom in the viewport meta, and the viewer sets no touch-action',['index.html','web/index.html','web/privacy.html','404.html'].every(f=>{const m=read(f).match(/<meta name="viewport" content="([^"]+)"/);return m&&!/user-scalable|maximum-scale/.test(m[1]);})&&!/touch-action/.test(vj)&&!/\.viewer[^{]*\{[^}]*touch-action/.test(css));
+ ok('rebrand v5 viewer: pinch-zoom allowed: no page blocks zoom in the viewport meta, and the viewer sets no touch-action',['index.html','web/index.html','privacy/index.html','404.html'].every(f=>{const m=read(f).match(/<meta name="viewport" content="([^"]+)"/);return m&&!/user-scalable|maximum-scale/.test(m[1]);})&&!/touch-action/.test(vj)&&!/\.viewer[^{]*\{[^}]*touch-action/.test(css));
  ok('rebrand v5 viewer: Close is big and clear (18px bold, at least 48px tall) with a focus ring; the viewer fills the screen and the page behind does not scroll',/\.vclose\{[^}]*font-size:18px;font-weight:700;[^}]*min-height:48px/.test(css)&&/\.vclose:focus-visible\{outline:3px/.test(css)&&/html:has\(dialog\.viewer\[open\]\)\{overflow:hidden\}/.test(css));
  const rc=fs.readFileSync(path.join(root,'site/brand/render-concepts.js'),'utf8'),re=fs.readFileSync(path.join(root,'site/brand/render-editor.js'),'utf8');
  ok('rebrand v5 viewer: the 9:16 view crops come from the renderers',/\['view',16\/9,374,1200\]/.test(rc)&&/const VIEW=\{ratio:16\/9,ref:374,tag:'view'\}/.test(re));}

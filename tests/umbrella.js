@@ -11,10 +11,10 @@ const read=f=>fs.readFileSync(path.join(dist,f),'utf8');
 const text=s=>s.replace(/<script[\s\S]*?<\/script>/g,' ').replace(/<head>[\s\S]*?<\/head>/,' ').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 const em=C.trader.email.value,mt='mailto:'+em;
 // --- layout
-for(const f of ['index.html','web/index.html','web/privacy.html','404.html','robots.txt','sitemap.xml','_redirects','site.css','js/main.js'])ok('dist has '+f,fs.existsSync(path.join(dist,f)));
-ok('old top-level privacy.html is gone (privacy lives at /web/privacy)',!fs.existsSync(path.join(dist,'privacy.html')));
+for(const f of ['index.html','web/index.html','privacy/index.html','web/privacy.html','404.html','robots.txt','sitemap.xml','_redirects','site.css','js/main.js'])ok('dist has '+f,fs.existsSync(path.join(dist,f)));
+ok('old top-level privacy.html is gone (privacy lives at /privacy/)',!fs.existsSync(path.join(dist,'privacy.html'))&&fs.existsSync(path.join(dist,'privacy/index.html')));
 // --- root holding page
-const home=read('index.html'),web=read('web/index.html'),priv=read('web/privacy.html');
+const home=read('index.html'),web=read('web/index.html'),priv=read('privacy/index.html');
 {const h1=[...home.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map(m=>m[1]);ok('rebrand v3 root: one h1, and it is only the UK logo (alt "Apex Agentics UK"), so the name is shown once (no big text heading repeating it)',h1.length===1&&/^<img class="slot-logo home-logo" src="\/img\/logo\/apex-agentics-uk-on-dark\.svg" alt="Apex Agentics UK" width="\d+" height="\d+">$/.test(h1[0]),h1.join('|'));
  ok('rebrand v3 root: the one line "Modern technology for UK businesses." sits straight under the logo heading (from config home.tagline)',C.home.tagline==='Modern technology for UK businesses.'&&/<\/h1><p class="home-h1 home-tag">Modern technology for UK businesses\.<\/p><a class="dcard"/.test(home)&&(home.match(/Modern technology for UK businesses\./g)||[]).length>=1);}
 {// logo slots (Shift logo): config fields; / shows the UK lockup, /web shows the Web lockup; an empty src renders nothing
@@ -32,13 +32,13 @@ const home=read('index.html'),web=read('web/index.html'),priv=read('web/privacy.
 ok('root: a card/button links to /web/',/<a class="dcard" href="\/web\/">/.test(home));
 ok('root: footer Contact mailto to the config email',new RegExp('<footer[\\s\\S]*<p>Contact: <a href="'+mt+'">'+em+'</a></p>').test(home));
 ok('root: no mailto to any other address',[...home.matchAll(/href="mailto:([^"]*)"/g)].every(m=>m[1]===em));
-ok('root: footer links to the privacy page /web/privacy',/<footer[\s\S]*<a href="\/web\/privacy">Privacy notice<\/a>/.test(home));
-{const hrefs=[...home.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m=>m[1]).filter(h=>!/^mailto:|^#/.test(h));ok('root: only internal links are /web/ and /web/privacy',hrefs.length>0&&hrefs.every(h=>h==='/web/'||h==='/web/privacy'),hrefs.join());}
+ok('root: footer links to the privacy page /privacy/',/<footer[\s\S]*<a href="\/privacy\/">Privacy notice<\/a>/.test(home));
+{const hrefs=[...home.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m=>m[1]).filter(h=>!/^mailto:|^#/.test(h));ok('root: only internal links are /web/, /web/#prices and /privacy/',hrefs.length>0&&hrefs.every(h=>h==='/web/'||h==='/web/#prices'||h==='/privacy/'),hrefs.join());}
 {// no invented wording: every visible text chunk on the root page already appears on the Web site (index or privacy),
  // apart from the two lines the owners gave for / in rebrand v3 (home.tagline, home.card)
  const webText=text(web)+' '+text(priv)+' '+[...web.matchAll(/<img class="slot-logo"[^>]*alt="([^"]+)"/g)].map(m=>m[1]).join(' ');/* the /web logo shows its alt text as lettering */const chunks=home.replace(/<head>[\s\S]*?<\/head>/,'').replace(/<script[\s\S]*?<\/script>/g,'').split(/<(?!span class="ldiv")[^>]+>/).map(s=>s.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim()).filter(Boolean);
- const extra=chunks.filter(c=>!webText.includes(c)&&c!==C.home.tagline&&c!==C.home.card);ok('root: every visible text chunk already exists on the Web site, or is the given tagline or card line',extra.length===0,extra.join(' | '));
- const t=text(home);ok('root: no other divisions, figures or timeframes',!/division|consult|agency|software|marketing|automation|\bAI\b|labs?\b|studios\b|coming soon|launching|soon|\d/i.test(t.replace(em,'')),t);
+ const extra=chunks.filter(c=>!webText.includes(c)&&c!==C.home.tagline&&c!==C.home.card&&c!==C.specialOffer.kicker&&c!==C.specialOffer.heading&&c!==C.specialOffer.homeText&&c!=='£200 one-off'&&c!=='£200'&&c!=='one-off');ok('root: every visible text chunk already exists on the Web site, or is the given tagline, card line or special offer',extra.length===0,extra.join(' | '));
+ const t=text(home);ok('root: no other divisions or timeframes; the only figure is the £200 offer',!/division|consult|agency|software|marketing|automation|\bAI\b|labs?\b|studios\b|coming soon|launching|soon/i.test(t.replace(em,''))&&(t.match(/£\s?\d[\d,.]*/g)||[]).join()==='£200'&&!/\d/.test(t.replace(em,'').replace(/£200/g,'')),t);
  ok('rebrand v3 root: description meta is the tagline "Modern technology for UK businesses."',(home.match(/<meta name="description" content="([^"]*)"/)||[])[1]===C.home.tagline&&C.home.tagline==='Modern technology for UK businesses.');}
 {// The root page is complete in HTML and CSS: no script of any kind (the earlier desktop-only motion bundle is gone)
  const sc=[...home.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
@@ -74,7 +74,7 @@ for(const [f,s,u] of [['index.html',home,'/'],['web/index.html',web,'/web/']]){
  ok('share template: ?b=web uses the Web lockup, otherwise the UK lockup; renderer writes og.png from uk and og-web.png from web',/\/img\/logo\/apex-agentics-'\+b\+'-on-dark\.svg'/.test(t)&&/get\('b'\)==='web'\?'web':'uk'/.test(t)&&r.includes("[['uk','og.png'],['web','og-web.png']]"));
  const L='/workspace/apex-logos/',pairs=[['uk','uk'],['web','web']].map(([a,o])=>[path.join(root,'site/img/logo/apex-agentics-'+a+'-on-dark.svg'),L+o+'/option-1/svg/lockup-on-dark.svg']);
  if(fs.existsSync(L))ok('share-image lockups are the option-1 files (UK for /, Shift for /web/)',pairs.every(([x,y])=>fs.readFileSync(x).equals(fs.readFileSync(y))));
- ok('rebrand v4: privacy <title> is "Privacy notice | Apex Agentics Web"',/<title>Privacy notice \| Apex Agentics Web<\/title>/.test(priv));
+ ok('privacy <title> is "Privacy notice | Apex Agentics"',/<title>Privacy notice \| Apex Agentics<\/title>/.test(priv));
  ok('rebrand v5: 404 <title> is "Page not found | Apex Agentics Web" (from webLogo.alt)',/<title>Page not found \| Apex Agentics Web<\/title>/.test(read('404.html')));
  const nh=(read('404.html').match(/<header class="top">[\s\S]*?<\/header>/)||[''])[0];
  ok('rebrand v4: 404 header logo is the Apex Agentics Web lockup linking to /web/',/<a class="logo" href="\/web\/"><img class="slot-logo" src="\/img\/logo\/apex-agentics-web-on-dark\.svg" alt="Apex Agentics Web"/.test(nh)&&!/class="mark"/.test(nh),nh.slice(0,160));}
@@ -83,18 +83,21 @@ for(const [f,s,u] of [['index.html',home,'/'],['web/index.html',web,'/web/']]){
  ok('favicon.ico: real ICO with 16px and 32px images',b.readUInt16LE(0)===0&&b.readUInt16LE(2)===1&&sz.join()==='16,32',sz.join());
  const a=fs.readFileSync(path.join(dist,'apple-touch-icon.png'));
  {const v=fs.existsSync(path.join(dist,'favicon.svg'))?read('favicon.svg'):'';ok('favicon.svg exists: the Shift mark (bone + signal) on Ink, no metadata',/^<svg\b/.test(v)&&v.includes('#F2EFE9')&&v.includes('#7CFFB2')&&v.includes('#0B0D10')&&![...v.matchAll(/<([a-zA-Z][\w:-]*)/g)].some(m=>!['svg','path','rect'].includes(m[1])));}
- for(const f of ['index.html','web/index.html','web/privacy.html','404.html'])ok(f+': links /favicon.svg as an SVG icon',read(f).includes('<link rel="icon" href="/favicon.svg" type="image/svg+xml">'));ok('apple-touch-icon.png: PNG 180x180',a.slice(1,4).toString()==='PNG'&&a.readUInt32BE(16)===180&&a.readUInt32BE(20)===180);
- for(const f of ['index.html','web/index.html','web/privacy.html','404.html'])ok(f+': links /favicon.ico and /apple-touch-icon.png',read(f).includes('<link rel="icon" href="/favicon.ico"')&&read(f).includes('<link rel="apple-touch-icon" href="/apple-touch-icon.png">'));}
+ for(const f of ['index.html','web/index.html','privacy/index.html','404.html'])ok(f+': links /favicon.svg as an SVG icon',read(f).includes('<link rel="icon" href="/favicon.svg" type="image/svg+xml">'));ok('apple-touch-icon.png: PNG 180x180',a.slice(1,4).toString()==='PNG'&&a.readUInt32BE(16)===180&&a.readUInt32BE(20)===180);
+ for(const f of ['index.html','web/index.html','privacy/index.html','404.html'])ok(f+': links /favicon.ico and /apple-touch-icon.png',read(f).includes('<link rel="icon" href="/favicon.ico"')&&read(f).includes('<link rel="apple-touch-icon" href="/apple-touch-icon.png">'));}
 ok('root: no bare "Apex"',!/\bApex\b(?!\s+Agentics)/.test(text(home)));
 {const css=read('site.css');ok('CSS: reduced-motion turns off root card motion and hero glow',/prefers-reduced-motion:reduce\)\{\.dcard,\.dcard::after\{transition:none\}/.test(css)&&/prefers-reduced-motion:reduce\)\{\.hero::before\{animation:none\}/.test(css));
  ok('CSS: palette Ink/Bone/Signal/Muted/Line',['#0B0D10','#F2EFE9','#7CFFB2','#8A9099','#1E232A'].every(c=>css.includes(c)));
  ok('CSS: self-hosted Space Grotesk, Inter Tight, Instrument Serif',['Space Grotesk','Inter Tight','Instrument Serif'].every(f=>new RegExp("@font-face\\{font-family:'"+f+"'[^}]*url\\(fonts/").test(css)));}
 // --- /web wordmark + links
 ok('/web header logo reads "Apex Agentics Web" (img alt) and links to /web/',/<header[\s\S]*?<a class="logo" href="\/web\/"><img class="slot-logo" src="[^"]+" alt="Apex Agentics Web"/.test(web));
-for(const [f,s] of [['web/index.html',web],['web/privacy.html',priv],['404.html',read('404.html')]]){
+for(const [f,s] of [['web/index.html',web],['404.html',read('404.html')]]){
  ok(f+': skip link to #main and main#main exists',/<a class="skip" href="#main">/.test(s)&&/<main id="main"/.test(s));
- ok(f+': footer links to / and /web/ and /web/privacy',/<footer[\s\S]*href="\/"[\s\S]*href="\/web\/#work"[\s\S]*href="\/web\/privacy"/.test(s));
+ ok(f+': footer links to / and /web/ and /privacy/',/<footer[\s\S]*href="\/"[\s\S]*href="\/web\/#work"[\s\S]*href="\/privacy\/"/.test(s));
  ok(f+': no relative href/src (works at /web and /web/)',![...s.matchAll(/\s(?:href|src)="([^"]*)"/g)].some(m=>!/^(\/|#|mailto:|https:)/.test(m[1])));}
+ok('privacy/index.html: skip link to #main and main#main exists',/<a class="skip" href="#main">/.test(priv)&&/<main id="main"/.test(priv));
+ok('privacy/index.html: footer links to / and /web/ and /privacy/',/<footer[\s\S]*href="\/"[\s\S]*href="\/web\/"[\s\S]*href="\/privacy\/"/.test(priv));
+ok('privacy/index.html: no relative href/src',![...priv.matchAll(/\s(?:href|src)="([^"]*)"/g)].some(m=>!/^(\/|#|mailto:|https:)/.test(m[1])));
 {const nf=read('404.html');ok('404: links back to / and /web/',/<a class="btn" href="\/">/.test(nf)&&/<a class="tlink" href="\/web\/">/.test(nf));}
 // --- link checker: every internal href/src/srcset in dist HTML, CSS url() and JS chunk import resolves to a file (Pages rules)
 const redirects=Object.fromEntries(read('_redirects').trim().split('\n').map(l=>l.split(/\s+/)));
@@ -112,17 +115,17 @@ for(const abs of walk(dist).filter(f=>f.endsWith('.html'))){const f=path.relativ
 for(const m of read('site.css').matchAll(/url\((?!["']?(?:data:|#|%23))["']?([^"')]+)/g)){checked++;if(!resolveFile(new URL(m[1],'https://x/site.css').pathname))broken.push('site.css '+m[1]);}
 for(const jf of walk(path.join(dist,'js')).filter(f=>f.endsWith('.js'))){const s=fs.readFileSync(jf,'utf8');for(const m of s.matchAll(/(?:import\(|from)\s*"(\.\/[^"]+)"/g)){checked++;if(!fs.existsSync(path.join(path.dirname(jf),m[1])))broken.push(path.relative(dist,jf)+' '+m[1]);}}
 ok(`link checker: all ${checked} internal href/src/srcset/url()/imports resolve (anchors included)`,broken.length===0&&checked>50,broken.join(', '));
-ok('_redirects: /privacy and /privacy.html -> /web/privacy (301), target exists',redirects['/privacy']==='/web/privacy'&&redirects['/privacy.html']==='/web/privacy'&&/\/privacy \/web\/privacy 301/.test(read('_redirects'))&&resolveFile('/web/privacy')==='web/privacy.html');
+ok('_redirects: /privacy, /privacy.html, /web/privacy and /web/privacy.html -> /privacy/ (301), target exists',redirects['/privacy']==='/privacy/'&&redirects['/privacy.html']==='/privacy/'&&redirects['/web/privacy']==='/privacy/'&&redirects['/web/privacy.html']==='/privacy/'&&resolveFile('/privacy/')==='privacy/index.html');
 ok('_redirects: no www/host redirects inside Pages',!/www\.|https?:/.test(read('_redirects')));
 // --- canonical + sitemap
-const want={'index.html':'/','web/index.html':'/web/','web/privacy.html':'/web/privacy'};
+const want={'index.html':'/','web/index.html':'/web/','privacy/index.html':'/privacy/'};
 for(const [f,u] of Object.entries(want)){const c=[...read(f).matchAll(/<link rel="canonical" href="([^"]*)">/g)].map(m=>m[1]);ok(f+': canonical '+SITE+u,c.length===1&&c[0]===SITE+u,c.join());}
 ok('404: no canonical',!/rel="canonical"/.test(read('404.html')));
 {const sm=read('sitemap.xml');const locs=[...sm.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m=>m[1]);
- ok('sitemap.xml: valid urlset with exactly /, /web/, /web/privacy on apexagentics.co.uk',/^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/.test(sm)&&JSON.stringify(locs)===JSON.stringify(['https://apexagentics.co.uk/','https://apexagentics.co.uk/web/','https://apexagentics.co.uk/web/privacy']),locs.join());}
+ ok('sitemap.xml: valid urlset with exactly /, /web/, /privacy/ on apexagentics.co.uk',/^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/.test(sm)&&JSON.stringify(locs)===JSON.stringify(['https://apexagentics.co.uk/','https://apexagentics.co.uk/web/','https://apexagentics.co.uk/privacy/']),locs.join());}
 // --- public switch, both ways
 ok('config: public is true (launch)',C.public===true);
-const pagesOf=d=>['index.html','web/index.html','web/privacy.html','404.html'].map(f=>[f,fs.readFileSync(path.join(d,f),'utf8')]);
+const pagesOf=d=>['index.html','web/index.html','privacy/index.html','404.html'].map(f=>[f,fs.readFileSync(path.join(d,f),'utf8')]);
 const NOI='<meta name="robots" content="noindex, nofollow">';
 for(const [f,s] of pagesOf(dist))ok('dist (public): '+f+(f==='404.html'?' keeps noindex (error page)':' has no noindex'),f==='404.html'?s.includes(NOI):!/name="robots"/.test(s));
 ok('dist (public): robots.txt allows crawling and points to the sitemap',read('robots.txt')==='User-agent: *\nAllow: /\n\nSitemap: https://apexagentics.co.uk/sitemap.xml\n');
@@ -139,5 +142,9 @@ ok('flags showLegalLine/ownershipConfirmed/daveYoungApproved stay false',!C.flag
 const NAME=new RegExp(['ka'+'ne','jin'+'dal','ka'+'nejin'+'dal'+'business-dev'].join('|'),'i');
 {const hits=walk(dist).filter(f=>NAME.test(fs.readFileSync(f,'latin1')));ok('no owner name/account anywhere in dist',hits.length===0,hits.join());}
 {const log=execFileSync('git',['log','--format=%an %ae %cn %ce %B'],{cwd:root,encoding:'utf8'});ok('no owner name/account in commit authors or messages on this branch',!NAME.test(log));
- const au=new Set(execFileSync('git',['log','-20','--format=%an <%ae>|%cn <%ce>'],{cwd:root,encoding:'utf8'}).trim().split('\n'));ok('recent commits authored as Apex Agentics <no-reply@apexagentics.invalid>',[...au].every(a=>a==='Apex Agentics <no-reply@apexagentics.invalid>|Apex Agentics <no-reply@apexagentics.invalid>'),[...au].join());}
+ const au=execFileSync('git',['log','-1','--format=%an <%ae>|%cn <%ce>'],{cwd:root,encoding:'utf8'}).trim();
+ const hist=new Set(execFileSync('git',['log','-20','--format=%an <%ae>|%cn <%ce>'],{cwd:root,encoding:'utf8'}).trim().split('\n'));
+ const allowed=new Set(['Apex Agentics <no-reply@apexagentics.invalid>|Apex Agentics <no-reply@apexagentics.invalid>','Apex Agentics <apexagenticsuk@gmail.com>|Apex Agentics <apexagenticsuk@gmail.com>']);
+ ok('latest commit authored as Apex Agentics',allowed.has(au),au);
+ ok('recent commits authored as Apex Agentics, with no Co-authored-by', [...hist].every(a=>allowed.has(a))&&!/Co-authored-by/i.test(execFileSync('git',['log','-1','--format=%B'],{cwd:root,encoding:'utf8'})),[...hist].join());}
 process.exit(fail?1:0);

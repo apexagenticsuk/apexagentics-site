@@ -70,7 +70,22 @@
       "prefix": "about",
       "unit": "a year",
       "provisional": false
+    },
+    "offer": {
+      "label": "Website refresh special offer",
+      "value": "£200",
+      "unit": "one-off",
+      "provisional": false
     }
+  },
+  "specialOffer": {
+    "_note": "£200 website refresh special offer. The figure comes from prices.offer. Shown on / and in the /web/ prices section, alongside the usual tiers.",
+    "kicker": "Special offer",
+    "heading": "Website refresh",
+    "homeText": "A one-off refresh of your current website.",
+    "text": "We refresh your current website so it looks clear and works well on a phone. This offer sits alongside our usual prices.",
+    "button": "Ask about this offer",
+    "enquirySubject": "Enquiry: Website refresh special offer"
   },
   "formAddons": [
     {
@@ -117,7 +132,7 @@
   },
   "contact": {
     "placeholder": "Email coming soon",
-    "privacyLine": "We only use your details to reply to your enquiry. We don’t share them or use them for marketing. See our privacy notice.",
+    "privacyLine": "We use the details you send us to reply to your enquiry. See our privacy notice.",
     "privacyLinkText": "privacy notice",
     "heading": "Let’s talk about your website",
     "intro": "Tell us about your business and what you need from your site."
@@ -129,23 +144,70 @@
   },
   "privacy": {
     "responsiblePerson": "[RESPONSIBLE PERSON]",
-    "_note": "responsiblePerson is not rendered. Contact uses trader.email and is hidden while empty.",
+    "email": "apexagenticsuk@gmail.com",
+    "_note": "responsiblePerson is not rendered. Privacy contact uses privacy.email. Site contact stays trader.email.",
+    "intro": "This notice explains how Apex Agentics uses personal data. It covers people who visit this website, people who email us, and people who receive a business email from us.",
     "sections": [
       {
-        "h": "What we collect",
-        "p": "Your name, email address and what you write when you contact us."
+        "h": "Who we are",
+        "p": [
+          "Apex Agentics is a sole trader. Apex Agentics decides how the personal data in this notice is used.",
+          "You can contact us by email at {privacyEmail}."
+        ]
       },
       {
-        "h": "Why",
-        "p": "We use your details only to reply to your enquiry. We don’t share your details or use them for marketing."
+        "h": "Who this notice covers",
+        "ul": [
+          "Website visitors: people who open pages on apexagentics.co.uk.",
+          "Direct enquiry emails: people who email Apex Agentics about our work.",
+          "Business outreach recipients: people at UK businesses who receive an email from Apex Agentics about our services."
+        ]
+      },
+      {
+        "h": "What we collect",
+        "p": [
+          "This website has no contact form, no account area, and no analytics or advertising tools. It does not set cookies. Fonts are served from this website.",
+          "Website visitors: our host, Cloudflare, processes technical request data so the site can be delivered and protected. That can include an IP address, browser type, the page requested, and the time of the request. We do not use that data to build a marketing profile.",
+          "Direct enquiry emails: if you email us, we receive your email address, any name, business name or phone number you include, and the content of your message.",
+          "Business outreach: we may hold business contact details, such as a name, job title, business name and business email address, taken from information the business has made public or from details you have given us."
+        ]
+      },
+      {
+        "h": "Why we use it, and the lawful basis",
+        "p": [
+          "Website visits: we rely on legitimate interests to run and protect this website, and to keep it available.",
+          "Enquiry emails: we rely on legitimate interests to reply to you. If you ask us to do work, we may also rely on taking steps at your request before a contract, or on the contract itself.",
+          "Business outreach: we rely on legitimate interests under UK GDPR to tell relevant UK businesses about Apex Agentics services. We keep this to business contact details, we do not sell the data, and you can object at any time.",
+          "Under the Privacy and Electronic Communications Regulations (PECR), we may send marketing emails to corporate subscribers, such as limited companies and limited liability partnerships, without prior consent, if we say who we are and give a simple way to opt out. Sole traders and some partnerships are treated as individual subscribers, so we only email them for marketing if they have agreed, or if another PECR rule allows it."
+        ]
+      },
+      {
+        "h": "How to opt out of outreach",
+        "p": [
+          "You can opt out immediately. Reply STOP to the email, or email {privacyEmail} and ask us to stop. We will stop using your details for outreach."
+        ]
       },
       {
         "h": "How long we keep it",
-        "p": "We keep your messages only as long as we need to deal with your enquiry, then delete them."
+        "p": [
+          "Enquiry emails: we keep them for as long as we need to reply and, if you go ahead, to carry out the work. After that we delete them, unless we must keep a record for a legal or accounting duty.",
+          "Business outreach details: we keep them while we may still contact that business, and we delete them when they are no longer needed. If you opt out, we keep the email address on a stop list so we do not contact you again.",
+          "Website request data: we do not keep a separate analytics log. Cloudflare may keep request data for a limited period to deliver and protect the site, under its own retention rules."
+        ]
+      },
+      {
+        "h": "Who we share it with",
+        "p": [
+          "We do not sell personal data. We share it only where needed to run Apex Agentics: with our website host, with our email provider, or if the law requires it. Some of these providers may process data outside the UK. Where that happens, they must protect it to UK GDPR standards."
+        ]
       },
       {
         "h": "Your rights",
-        "p": "You can ask to see or delete your details by emailing us."
+        "p": [
+          "Under UK GDPR you can ask to see the personal data we hold about you, ask us to correct it, ask us to delete it, ask us to restrict how we use it, object to our use of it, and, where it applies, ask for a copy in a portable form.",
+          "To use these rights, email {privacyEmail}. We will respond promptly.",
+          "You can also complain to the UK Information Commissioner’s Office (ICO) at ico.org.uk/make-a-complaint."
+        ]
       }
     ]
   },
